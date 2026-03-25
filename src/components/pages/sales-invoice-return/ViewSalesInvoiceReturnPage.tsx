@@ -1,0 +1,639 @@
+import Tag from "@/components/common/custom-tag/Tag";
+import FormDropDown from "@/components/common/form-components/FormDropDown";
+import FormInput from "@/components/common/form-components/FormInput";
+import FormSearchableDropdown from "@/components/common/form-components/FormSearchableDropdown";
+import Modal from "@/components/common/modal/Modal";
+import PageHeader, { PageHeaderActions } from "@/components/common/page-header/PageHeader.tsx";
+import { Panel } from "@/components/common/panel/Panel.tsx";
+import PrintTemplateSelector from "@/components/common/print-template-selector/PrintTemplateSelector";
+import TupleCard from "@/components/common/tuple-card/TupleCard.tsx";
+import TupleCardLine, {
+    EditableTupleCardLineDateProps,
+    EditableTupleCardLineDropdownProps,
+    EditableTupleCardLineTextProps
+} from "@/components/common/tuple-card/TupleCardLine.tsx";
+import { useConfirmationDialog } from "@/components/hooks/useConfirmationDialog";
+import useDisclosure from "@/components/hooks/useDisclosure.tsx";
+import { useFormikX } from "@/components/hooks/useFormikX.tsx";
+import useIsLoading from "@/components/hooks/useIsLoading.ts";
+import { useObjChange } from "@/components/hooks/useObjChange";
+import { useTabs } from "@/components/hooks/useTabs";
+import { htmlSanitizer } from "@/components/libs/libs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { COMMON, COMPANY, SALES_INVOICE, SALES_INVOICE_RETURN } from "@/consts/methods.consts";
+import { docStatusColorSchema, docStatusColorSchemaV2, docStatusMapper } from "@/consts/schema.consts";
+import { COMPANY_TAGS, DASHBOARD_TAGS, PUMPER_TAGS, SALES_INVOICE_RETURN_TAG, SALES_INVOICE_TAG, SALES_ORDER_TAGS, SHIFT_TAG } from "@/consts/tag.consts";
+import { currencyFormatter, dateFormatter } from "@/utils/utils";
+import { useFormik } from "formik";
+import { keyInvalidator, useFrappeDeleteDoc, useFrappeGetCall, useFrappePostCall, useFrappeUpdateDoc } from "frappe-react-hooks";
+import { debounce, get, isEmpty, size } from "lodash";
+import moment from "moment";
+import { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
+import * as Yup from "yup";
+import AccountingLedgerDialog from "../ledger/AccountingLedgerDialog";
+import StockLedgerDialog from "../ledger/StockLedgerDialog";
+import Connections from "../purchase-order/connections/Connections";
+import PaymentListDataTable from "./components/PaymentListDataTable";
+import ItemListDataTable from "./components/ItemListDataTable";
+import { useSwrKey } from "@/components/hooks/useSwrKey";
+
+const ViewSalesInvoiceReturnPage = () => {
+    const { id }: any = useParams()
+    const tabProps = useTabs("general")
+
+    const accountingLedgerDisclosure = useDisclosure()
+    const stockLedgerDisclosure = useDisclosure()
+
+    const { showConfirmationDialog } = useConfirmationDialog();
+    const [openAddItemModal, setOpenAddItemModal] = useState(false)
+
+    const swrKey: any = id ? useSwrKey(SALES_INVOICE_RETURN_TAG.VIEW, [id]) : null
+
+    const { data: companySettings } = useFrappeGetCall(COMPANY.GET_SETTINGS, {}, COMPANY_TAGS.GET_SETTINGS)
+    const { call, loading } = useFrappePostCall(SALES_INVOICE.GET_ITEM_EXTRA_DETAILS);
+    const { call: itemPriceCall } = useFrappePostCall(SALES_INVOICE.GET_ITEM_PRICE_WITH_PRICE_RULES);
+    const { data: pricingRuleEnabled } = useFrappeGetCall(SALES_INVOICE.ENABLE_PRICE_RULE)
+
+    const navigate = useNavigate();
+    const printDisclosure = useDisclosure()
+
+    const { data: _data, isLoading } = useFrappeGetCall(
+        SALES_INVOICE_RETURN.GET,
+        { id },
+        swrKey
+    )
+
+    const data = get(_data, 'message')
+    const isPricingRuleEnabled = get(pricingRuleEnabled, 'message', 0)
+    const hasInvoiceTags = get(companySettings, "message.sales_invoice_tags") || false
+    const isDraft = get(data, 'docstatus') == 0 ? true : false
+
+    const { deleteDoc, loading: deleting } = useFrappeDeleteDoc({
+        invalidateKeys: [
+            SALES_INVOICE_TAG.LIST, SHIFT_TAG.CARDS_INVOICE_LIST, SHIFT_TAG.CASH_INVOICE_LIST,
+            SHIFT_TAG.CREDIT_INVOICE_LIST, SHIFT_TAG.NUMBER_CARD_VALUES
+        ]
+    })
+
+    const {
+        updateDoc,
+        loading: updating
+    } = useFrappeUpdateDoc({
+        invalidateKeys: [
+            swrKey, SALES_INVOICE_TAG.LIST, SALES_ORDER_TAGS.SALES_ORDER_LIST, SALES_ORDER_TAGS.SALES_ORDER_LIST,
+            SALES_ORDER_TAGS.SALES_ORDER_VIEW, DASHBOARD_TAGS.NUMBER_CARD_VALUES, SHIFT_TAG.CARDS_INVOICE_LIST,
+            SHIFT_TAG.CASH_INVOICE_LIST, SHIFT_TAG.CREDIT_INVOICE_LIST, SHIFT_TAG.NUMBER_CARD_VALUES
+        ]
+    })
+
+    const formikX = useFormikX({
+        initialValues: {},
+        validationSchema: Yup.object({}),
+        onSubmit(values) {
+            const { discount_amount } = formik.values
+            const modifiedValues = {
+                ...values,
+                posting_date: moment(get(values, 'posting_date')).format('YYYY-MM-DD'),
+                set_posting_time: 1,
+                discount_amount: +discount_amount * -1
+            }
+
+            if (id) {
+                toast.promise(updateDoc("Sales Invoice", id, modifiedValues), {
+                    loading: 'Saving',
+                    error: (error: any) => {
+                        const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
+                        return htmlSanitizer(err_msg?.message || "An error occurred");
+                    },
+                    success() {
+                        return "Sales invoice updated successfully";
+                    },
+                });
+            } else {
+                toast.error("The document id cannot be found")
+            }
+        }
+    })
+
+    const addItemFormik = useFormik({
+        initialValues: {} as any,
+        validationSchema: Yup.object({
+            item_code: Yup.string().required("Item is required"),
+            qty: Yup.number().required("Quantity is required").typeError('only numbers are allowed'),
+            warehouse: Yup.string().required("warehouse is required"),
+            discount_amount: Yup.number().typeError('only numbers are allowed').min(0, 'Discount amount cannot be negative'),
+        }),
+        onSubmit: async (values) => {
+            const tableData = get(formik.values, 'items', [])
+
+            const { price_list_rate, ...updatedValues } = values;
+            const finalValues = isPricingRuleEnabled ? updatedValues : values;
+
+            try {
+                const lineDetailsResponse = await call({
+                    ...finalValues,
+                    customer: get(data, 'customer')
+                })
+                const lineDetails = get(lineDetailsResponse, 'message', {})
+
+                const { price_list_rate, ...updatedLineValues } = lineDetails;
+                const finalLineValues = isPricingRuleEnabled ? updatedLineValues : lineDetails;
+
+                updateDoc('Sales Invoice', id, {
+                    items: [
+                        ...tableData, {
+                            ...finalLineValues,
+                            amount: get(lineDetails, 'line_total'),
+                            idx: size(tableData) + 1
+                        }
+                    ]
+                }).catch((error: any) => {
+                    const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
+                    toast.error(htmlSanitizer(err_msg?.message || "An error occurred"))
+                })
+
+                addItemFormik.resetForm()
+                setOpenAddItemModal(false)
+            } catch (error: any) {
+                toast.error('something went wrong')
+                throw error
+            }
+        }
+    });
+
+
+    const showLoading = useIsLoading(deleting, updating, isLoading, loading)
+    const isEditable = get(data, 'docstatus') == 0 ? true : false
+
+    const formik = formikX.formik;
+
+    const { isChanged, setInitialObj } = useObjChange(formik.values)
+
+
+    useEffect(() => {
+        if (!isEmpty(data)) {
+            const values = {
+                posting_date: get(data, 'posting_date'),
+                custom_customer_reference: get(data, 'custom_customer_reference'),
+                custom_sales_person: get(data, 'custom_sales_person'),
+                custom_sales_person_title: get(data, 'custom_sales_person_title'),
+                posting_time: moment(get(data, 'posting_time'), "HH:mm:ss.SSSSSS").format('HH:mm'),
+                items: get(data, 'items'),
+                discount_amount: get(data, 'discount_amount'),
+                custom_with_payment: get(data, 'custom_with_payment'),
+                due_date: get(data, 'due_date'),
+                update_outstanding_for_self: get(data, 'update_outstanding_for_self'),
+            }
+            formik.setValues(values)
+            setInitialObj(values)
+        }
+    }, [JSON.stringify(data)])
+
+    const transactionDate = get(data, 'posting_date')
+
+    const priceListRate = get(addItemFormik.values, 'price_list_rate')
+    const customer = get(data, 'customer')
+
+    useEffect(() => {
+        const fetchItemPrice = () => {
+            itemPriceCall({
+                item_code: addItemFormik.values.item_code,
+                transaction_date: transactionDate,
+                qty: addItemFormik.values.qty,
+                customer: customer
+            }).then((data) => {
+                const itemPrice = get(data, "message.price_list_rate", null);
+                const pricingRule = get(data, "message.pricing_rule")
+
+                if (priceListRate != itemPrice) {
+                    addItemFormik.setFieldValue('price_list_rate', itemPrice)
+                    addItemFormik.setFieldValue('pricing_rule', pricingRule)
+                }
+            }).catch((error) => {
+                console.error("Error fetching item price:", error);
+            })
+        };
+
+        const debouncedFetchItemPrice = debounce(fetchItemPrice, 500);
+
+        debouncedFetchItemPrice();
+
+        return () => {
+            debouncedFetchItemPrice.cancel();
+        };
+    }, [addItemFormik.values.qty, addItemFormik.values.item_code]);
+
+    const selectedItemPrice = get(addItemFormik.values, 'price_list_rate')
+
+    useEffect(() => {
+        if (get(addItemFormik.values, 'item_code')) {
+            addItemFormik.setFieldValue('price_list_rate', selectedItemPrice ? selectedItemPrice : 0)
+        }
+    }, [JSON.stringify(selectedItemPrice)])
+
+    const editableConfigs = {
+        due_date: {
+            formikX,
+            name: "due_date",
+            type: "date",
+            editable: false
+        } as EditableTupleCardLineDateProps,
+        posting_date: {
+            formikX,
+            name: "posting_date",
+            type: "input",
+            inputType: 'date',
+            editable: isEditable
+        } as EditableTupleCardLineTextProps,
+        posting_time: {
+            formikX,
+            name: "posting_time",
+            type: "input",
+            inputType: 'time',
+            editable: isEditable
+        } as EditableTupleCardLineTextProps,
+        custom_customer_reference: {
+            formikX,
+            name: "custom_customer_reference",
+            type: "input",
+            editable: isEditable
+        } as EditableTupleCardLineTextProps,
+        custom_with_payment: {
+            formikX,
+            name: "custom_with_payment",
+            type: "dropdown",
+            options: WITH_PAYMENT_OPTIONS,
+            editable: isEditable
+        } as EditableTupleCardLineDropdownProps,
+        update_outstanding_for_self: {
+            formikX,
+            name: "update_outstanding_for_self",
+            type: "dropdown",
+            options: WITH_PAYMENT_OPTIONS,
+            editable: isEditable
+        } as EditableTupleCardLineDropdownProps,
+        set_posting_time: {
+            formikX,
+            name: "set_posting_time",
+            type: "dropdown",
+            options: ["No", "Yes"].map((item, index) => ({ label: item, value: index })),
+            editable: isEditable
+        } as EditableTupleCardLineDropdownProps,
+    }
+
+    const submitHandler = () => {
+        toast.promise(updateDoc('Sales Invoice', id, { "docstatus": 1 }), {
+            loading: 'Submitting...',
+            error: (error: any) => {
+                const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
+                return htmlSanitizer(err_msg?.message || "An error occurred");
+            },
+            success() {
+                const paymentTableSwrKey = 'sales-invoice-payments' + id
+                keyInvalidator([
+                    SHIFT_TAG.SHIFT,
+                    SHIFT_TAG.GET_PUMP_WISE_TUPLE_CARD_VALUES,
+                    PUMPER_TAGS.PUMPER,
+                    paymentTableSwrKey,
+                    SALES_INVOICE_TAG.LIST,
+                    'sales-invoice-view'
+                ])
+                return "Sales Invoice has been submitted successfully.";
+            }
+        });
+
+    }
+
+    const cancelHandler = () => {
+        toast.promise(updateDoc('Sales Invoice', id, { "docstatus": 2 }), {
+            loading: 'Canceling...',
+            error: (error: any) => {
+                const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
+                return htmlSanitizer(err_msg?.message || "An error occurred");
+            },
+            success() {
+                if (get(data, 'custom_customer_reference') === "SHIFT INVOICE") {
+                    keyInvalidator([SHIFT_TAG.SHIFT, PUMPER_TAGS.PUMPER])
+                }
+
+                keyInvalidator(['sales - invoice - view', SALES_INVOICE_TAG.LIST])
+
+                return "Sales Invoice has been cancelled successfully.";
+            },
+        });
+
+    }
+
+    const deleteHandler = () => {
+        toast.promise(deleteDoc('Sales Invoice', id,), {
+            loading: 'Deleting...',
+            error: (error: any) => {
+                const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
+                return htmlSanitizer(err_msg?.message || "An error occurred");
+            },
+            success() {
+                keyInvalidator([SHIFT_TAG.SHIFT, 'sales'])
+                navigate("/app/invoice")
+                return "Sales Invoice has been deleted successfully.";
+            },
+        });
+    }
+
+
+    const actionByStatus = {
+        0: [
+            {
+                text: isChanged ? 'Save' : 'Submit',
+                onClick: isChanged ? formik.submitForm : () => {
+                    showConfirmationDialog({
+                        title: "Submit Sales Invoice",
+                        description: "Are you sure you want to submit this sales invoice return?",
+                        onConfirm: submitHandler
+                    })
+                },
+                buttonVariant: "default",
+            },
+
+            {
+                text: "Delete",
+                onClick: () => {
+                    showConfirmationDialog({
+                        title: "Delete Sales Invoice",
+                        description: "Are you sure you want to delete this sales invoice?",
+                        onConfirm: deleteHandler
+                    })
+                },
+                buttonVariant: "destructive"
+            },
+        ],
+        1: [
+            {
+                text: "Accounting Ledger",
+                onClick: accountingLedgerDisclosure.onOpen,
+                buttonVariant: "default"
+            },
+            {
+                text: "Stock Ledger",
+                onClick: stockLedgerDisclosure.onOpen,
+                buttonVariant: "default"
+            },
+            {
+                text: "Cancel",
+                onClick: () => {
+                    showConfirmationDialog({
+                        title: "Cancel Sales Invoice",
+                        description: "Are you sure you want to cancel this sales invoice?",
+                        onConfirm: cancelHandler
+                    })
+                },
+                buttonVariant: 'destructive'
+            },
+            ...(get(data, 'status') == 'Paid' || get(data, 'outstanding_amount') == 0) ? [] : [
+                {
+                    text: "Create Payment Entry",
+                    onClick: () => {
+                        navigate(`/app/payment-entry/new?si=${id}`)
+                    },
+                    buttonVariant: 'default'
+                }],
+
+        ],
+        2: [
+            {
+                text: "Delete",
+                onClick: () => {
+                    showConfirmationDialog({
+                        title: "Delete Sales Invoice",
+                        description: "Are you sure you want to delete this sales invoice?",
+                        onConfirm: deleteHandler
+                    })
+                },
+                buttonVariant: "destructive"
+            },
+        ]
+    }
+
+    const pageActions: PageHeaderActions = [
+        ...get(actionByStatus, get(data, 'docstatus'), []),
+        {
+            text: "Print",
+            onClick: printDisclosure.onOpen,
+            buttonVariant: 'default'
+        },
+    ]
+
+    return (
+        <>
+            <PageHeader formik={formik} enableBackButton isLoading={showLoading} title={id ? id : ''}
+                subtitle="Sales Invoice Return"
+                status={data && get(data, 'status')}
+                statusColorSchema={get(docStatusColorSchemaV2, get(data, 'status'))}
+                actions={pageActions} />
+
+            <AccountingLedgerDialog
+                disclosure={accountingLedgerDisclosure}
+                docType="Sales Invoice"
+                docName={id}
+            />
+
+            <StockLedgerDialog
+                disclosure={stockLedgerDisclosure}
+                docType="Sales Invoice"
+                docName={id}
+            />
+
+            <PrintTemplateSelector disclosure={printDisclosure} type="Sales Invoice" />
+
+            <Modal className="w-[700px]" modalDialogTrigger={false} label={"Modal loading state"}
+                isOpen={openAddItemModal}
+                onOpen={setOpenAddItemModal} title={"Add New Item"}
+                primaryAction={() => addItemFormik.submitForm()}>
+
+                <div className="grid grid-cols-2 gap-3">
+                    <FormSearchableDropdown
+                        isDisabled={loading}
+                        isRequired
+                        label="Item"
+                        name="item_code"
+                        formik={addItemFormik}
+                        method={COMMON.GET_ITEM_LIST_FOR_DD}
+                        methodBody={{}}
+                        swrConfig={{ revalidateIfStale: true }}
+                        swrKey={SALES_INVOICE_TAG.ITEMS_DD} />
+
+                    <FormInput type="number" min={0} label="Quantity" formik={addItemFormik} name="qty"
+                        isRequired />
+
+                    <FormInput isDisabled={isPricingRuleEnabled} type="number" min={0} label="Unit Price" formik={addItemFormik} name="price_list_rate"
+                    />
+
+                    <FormInput type="number" label="Discount Amount" formik={addItemFormik} name="discount_amount" />
+
+                    <FormDropDown
+                        swrKey={`item-warehouse-view-sales-invoice-${get(addItemFormik.values, 'item_code')}`}
+                        isRequired methodBody={{ _id: get(addItemFormik.values, 'item_code') }}
+                        swrConfig={{ revalidateIfStale: true }}
+                        method={SALES_INVOICE.GET_ITEM_AVAILABLE_WAREHOUSES} label="Warehouse"
+                        name="warehouse" formik={addItemFormik} />
+
+                </div>
+            </Modal>
+
+
+            <Tabs {...tabProps}>
+                <Panel>
+                    <TabsList>
+                        <TabsTrigger value="general">
+                            General Information
+                        </TabsTrigger>
+                        <TabsTrigger value="payments">
+                            Payments
+                        </TabsTrigger>
+                        <TabsTrigger value="connections">
+                            Connections
+                        </TabsTrigger>
+                    </TabsList>
+                </Panel>
+
+                <TabsContent value="general" className="mt-3">
+
+                    <div className="grid grid-cols-2 gap-3">
+                        <TupleCard isLoading={showLoading} title="Invoice Information">
+                            <TupleCardLine title="Invoice Number" value={get(data, 'name')} />
+                            <TupleCardLine type="link" onLinkClick={() => {
+                                navigate(`/app/customer/${get(data, 'customer')}`)
+                            }} title="Customer" value={get(data, 'customer')} />
+                            <TupleCardLine title="Customer Ref." editableConfig={editableConfigs.custom_customer_reference}
+                                value={get(formik.values, 'custom_customer_reference', '') || 'N/A'} />
+                            <TupleCardLine title="Sales Person"
+                                value={get(data, 'sales_partner', '') || 'N/A'} />
+                            <TupleCardLine
+                                title="Payment Included (Cash)"
+                                value={BINARY_TEXT_MAPPER[`${get(formik.values, 'custom_with_payment', "0") || "0"}`]}
+                                type="badge"
+                                colorSchema={BINARY_COLOR_SCHEMA[get(formik.values, 'custom_with_payment', 0)]}
+                                editableConfig={editableConfigs.custom_with_payment} />
+                            {
+                                Boolean(get(data, 'return_against')) && (<TupleCardLine
+                                    title="Update Outstanding for Self"
+                                    value={BINARY_TEXT_MAPPER[`${get(formik.values, 'update_outstanding_for_self', "0") || "0"}`]}
+                                    type="badge"
+                                    colorSchema={BINARY_COLOR_SCHEMA_UPDATE_OUTSTANDING[get(formik.values, 'update_outstanding_for_self', 0)]}
+                                    editableConfig={editableConfigs.update_outstanding_for_self} />)
+                            }
+                            {
+                                get(data, 'custom_order_reference') && (<TupleCardLine type="link" onLinkClick={() => {
+                                    navigate(`/app/sales-order/${get(data, 'custom_order_reference')}`)
+                                }} title="Sales Order" value={get(data, 'custom_order_reference')} />)
+                            }
+
+                            <TupleCardLine title="Posting Date" editableConfig={editableConfigs.posting_date}
+                                value={formik.values.posting_date} />
+                            <TupleCardLine title="Posting Time"
+                                editableConfig={editableConfigs.posting_time}
+                                value={moment(formik.values.posting_time, 'HH:mm').format('hh:mm A')} />
+                            <TupleCardLine title="Due Date"
+                                editableConfig={editableConfigs.due_date} value={get(formik, 'values.due_date')} />
+                            <TupleCardLine title="Grand Total"
+                                value={currencyFormatter(get(data, 'grand_total', 0).toFixed(2))} />
+                            <TupleCardLine title="Rounded Total"
+                                value={currencyFormatter(get(data, 'rounded_total', 0).toFixed(2))} />
+                            <TupleCardLine title="Outstanding Amount"
+                                value={currencyFormatter(get(data, 'outstanding_amount', 0).toFixed(2))} />
+                            {
+                                data?.custom_vehicle && (
+                                    <TupleCardLine type={get(data, 'custom_vehicle') ? 'link' : undefined} onLinkClick={() => {
+                                        navigate(`/app/vehicle/${get(data, 'custom_vehicle')}`)
+                                    }} title="Vehicle" value={get(data, 'custom_vehicle')} />)
+                            }
+                            {
+                                (Boolean(data?.is_return) && Boolean(get(data, 'return_against'))) && (
+                                    <TupleCardLine type={get(data, 'is_return') ? 'link' : undefined} onLinkClick={() => {
+                                        navigate(`/app/invoice/${get(data, 'return_against')}`)
+                                    }} title="Return Against" value={get(data, 'return_against')} />
+                                )
+                            }
+
+                            {/* <TupleCardLine type={get(data, 'custom_shift') ? 'link' : undefined} onLinkClick={() => {
+                                navigate(`/app/shift/${get(data, 'custom_shift')}`)
+                            }} title="Assigned Shift" value={get(data, 'custom_shift')} /> */}
+                        </TupleCard>
+
+                        <TupleCard isLoading={showLoading} title="General Information">
+                            <TupleCardLine type="badge" colorSchema={get(docStatusColorSchema, get(data, 'docstatus'))}
+                                title="Document Status" value={get(docStatusMapper, get(data, 'docstatus'))} />
+                            <TupleCardLine title="Created On" value={dateFormatter(get(data, 'creation'))} />
+                            <TupleCardLine title="Modified On" value={dateFormatter(get(data, 'modified'))} />
+                            <TupleCardLine title="Owner" value={get(data, 'owner')} />
+                            <TupleCardLine title="Modified By" value={get(data, 'modified_by')} />
+                        </TupleCard>
+                    </div>
+
+                    {hasInvoiceTags ? (
+                        <>
+                            <Tag disabled={!isDraft} docType="Sales Invoice" id={id} />
+                            <div className="mt-3"></div>
+                        </>
+                    ) : null}
+
+                    <Panel actions={[{ text: 'Add Item', onClick: () => setOpenAddItemModal(true), isDisabled: !isEditable }]}
+                        title="Items">
+                        <ItemListDataTable
+                            isEditable={isEditable}
+                            isLoading={showLoading}
+                            parentFormik={formik}
+                            transactionDate={transactionDate}
+                            customer={customer}
+                            isPricingRuleEnabled={isPricingRuleEnabled}
+                        />
+                    </Panel>
+
+
+                </TabsContent>
+                <TabsContent value="payments" className="mt-3">
+                    <div className="mt-3">
+                        <Panel title="Payments">
+                            <PaymentListDataTable />
+                        </Panel>
+                    </div>
+                </TabsContent>
+
+                <TabsContent value="connections" className="mt-3">
+                    <div className="mt-3">
+                        <Panel title="Connections">
+                            <Connections docType={"Sales Invoice"} docName={id} />
+                        </Panel>
+                    </div>
+                </TabsContent>
+
+            </Tabs>
+
+        </>
+    )
+}
+
+export default ViewSalesInvoiceReturnPage
+
+
+
+const WITH_PAYMENT_OPTIONS: Array<any> = [
+    { label: "Yes", value: 1 },
+    { label: "No", value: 0 }
+]
+
+const BINARY_COLOR_SCHEMA: any = {
+    "0": "red",
+    "1": "green"
+}
+
+const BINARY_TEXT_MAPPER: any = {
+    "0": "No",
+    "1": "Yes"
+}
+
+const BINARY_COLOR_SCHEMA_UPDATE_OUTSTANDING: any = {
+    "0": "green",
+    "1": "red"
+}

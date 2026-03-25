@@ -1,0 +1,21 @@
+.report-table th,
+.report-table td {
+    padding: 3px;
+    border-collapse: collapse;
+    border-color: #e5e7eb;
+    border-style: solid;
+}
+
+.report-table {
+    border: 1px;
+    border-collapse: collapse;
+    border-style: solid;
+    border-color: #e5e7eb;
+}
+
+.report-table td {
+    border-collapse: collapse;
+    border: 1px;
+    border-color: #e5e7eb;
+    border-style: solid;
+}

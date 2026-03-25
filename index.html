@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+
+<!--     v1.0.2 -->
+
+<head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Distro | DLAD</title>
+</head>
+
+<body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+        var factor = 0.88;
+        var all = document.getElementsByTagName("*");
+        for (var i = 0, max = all.length; i < max; i++) {
+            var style = window.getComputedStyle(all[i]);
+            var fontSize = style.getPropertyValue('font-size');
+
+            if (fontSize) {
+                all[i].style.fontSize = (parseFloat(fontSize) * factor * 1.06) + "px";
+            }
+
+            if (all[i].nodeName === "IMG") {
+                var width = style.getPropertyValue('width');
+                var height = style.getPropertyValue('height');
+                all[i].style.height = (parseFloat(height) * factor) + "px";
+                all[i].style.width = (parseFloat(width) * factor) + "px";
+            }
+        }
+    </script>
+</body>
+
+</html>
