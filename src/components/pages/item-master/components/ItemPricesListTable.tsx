@@ -36,14 +36,11 @@ const ItemPricesListTable: React.FC<IProps> = ({ id }) => {
     const { showConfirmationDialog } = useConfirmationDialog()
 
     const { data } = useFrappeGetCall(ITEM_MASTER.GET_ITEM_PRICES_LIST, { id: id }, id ? swrKey : null)
-    const { data: reportSettings, isLoading } = useFrappeGetCall(REPORTS.GET_REPORT_SETTINGS, {}, REPORT_TAGS.GET_REPORT_SETTINGS)
     const { call, loading } = useFrappePostCall(ITEM_MASTER.ADD_ITEM_PRICE, {
         invalidateKeys: [
             swrKey
         ]
     })
-
-    const isCoopIntegrated = get(reportSettings, 'message.coop_integrated', false)
 
     const formik = useFormik({
         initialValues: {
@@ -193,19 +190,9 @@ const ItemPricesListTable: React.FC<IProps> = ({ id }) => {
                     align: "end"
                 })
             }
-        }
+        },
     ]
 
-    if (isCoopIntegrated) {
-        return <>
-            <Panel title="Item Price">
-
-                <CustomTable disableExport isLoading={loading} searchable={false} pagination={false} showColumnFilters={false}
-                    columns={columns}
-                    data={tableData} />
-            </Panel>
-        </>
-    }
 
     return (
         <>

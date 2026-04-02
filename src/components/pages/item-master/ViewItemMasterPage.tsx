@@ -9,28 +9,28 @@ import TupleCardLine, {
 import { useConfirmationDialog } from "@/components/hooks/useConfirmationDialog.tsx";
 import { useFormikX } from "@/components/hooks/useFormikX.tsx";
 import { useObjChange } from "@/components/hooks/useObjChange.ts";
+import { useSwrKey } from "@/components/hooks/useSwrKey";
 import { useTabs } from "@/components/hooks/useTabs";
 import { htmlSanitizer } from "@/components/libs/libs";
 import ItemPricesListTable from "@/components/pages/item-master/components/ItemPricesListTable.tsx";
 import StockLevelsDataTable from "@/components/pages/item-master/components/StockLevelsDataTable.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ASSETS, ITEM_MASTER } from "@/consts/methods.consts.ts";
+import { yesNoOptions } from "@/consts/schema.consts";
 import { ITEM_MASTER_TAGS } from "@/consts/tag.consts.ts";
-import { currencyFormatter, dateFormatter, stringIsEmpty } from "@/utils/utils.ts";
+import { dateFormatter, frappeErrorHandlerV2, stringIsEmpty } from "@/utils/utils.ts";
 import { Error } from "frappe-js-sdk/lib/frappe_app/types";
 import { keyInvalidator, useFrappeDeleteDoc, useFrappeGetCall, useFrappeUpdateDoc } from "frappe-react-hooks";
 import _, { get } from "lodash";
 import { useEffect } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import * as Yup from "yup";
 import ItemGlAccountDetermincationsTable from "../item-groups/components/ItemGlAccountDetermincationsTable";
 import ItemStockLedger from "./components/ItemStockLedger";
-import StatCards from "./components/StatCards";
-import { ReOrderLevelTable } from "./components/ReOrderLevelTable";
 import { ItemTaxTable } from "./components/ItemTaxTable";
-import { yesNoOptions } from "@/consts/schema.consts";
-import { useSwrKey } from "@/components/hooks/useSwrKey";
+import { ReOrderLevelTable } from "./components/ReOrderLevelTable";
+import StatCards from "./components/StatCards";
 
 const ViewItemMasterPage = () => {
 
@@ -65,8 +65,7 @@ const ViewItemMasterPage = () => {
             toast.promise(updateDoc("Item", id, values), {
                 loading: "Updating...",
                 error: (error: Error) => {
-                    const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
-                    return htmlSanitizer(err_msg?.message || "An error occurred");
+                    return frappeErrorHandlerV2(error)
                 },
                 success(res) {
                     const itemCode = get(res, 'item_code', null)
@@ -93,8 +92,7 @@ const ViewItemMasterPage = () => {
         toast.promise(deleteDoc("Item", id), {
             loading: "Deleting...",
             error: (error: Error) => {
-                const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
-                return htmlSanitizer(err_msg?.message || "An error occurred");
+                return frappeErrorHandlerV2(error)
             },
             success() {
                 keyInvalidator([ITEM_MASTER_TAGS.ITEM_MASTER_LIST])
@@ -204,6 +202,13 @@ const ViewItemMasterPage = () => {
             type: "input",
             inputType: "number"
         } as EditableTupleCardLineTextProps,
+
+        is_stock_item: {
+            formikX,
+            name: "is_stock_item",
+            type: "dropdown",
+            options: trueFalseOptionList
+        } as EditableTupleCardLineDropdownProps,
     }
 
     const IsFixedAsset = get(formik, 'values.is_fixed_asset')
@@ -274,9 +279,12 @@ const ViewItemMasterPage = () => {
                             <TupleCardLine type="badge" colorSchema={formik.values.disabled ? "red" : "green"}
                                 title="Disabled" editableConfig={editableConfigs.disabled}
                                 value={trueFalseTypoMapper[formik.values.disabled]} />
-                            <TupleCardLine type="badge" colorSchema={trueFalseColorMapper[formik.values.is_stock_item]}
+                            <TupleCardLine type="badge"
+                                editableConfig={editableConfigs.is_stock_item}
+                                colorSchema={trueFalseColorMapper[formik.values.is_stock_item]}
                                 title="Stock Item"
-                                value={trueFalseTypoMapper[formik.values.is_stock_item]} />
+                                value={trueFalseTypoMapper[formik.values.is_stock_item]}
+                            />
                             {/* <TupleCardLine type="badge" colorSchema={trueFalseColorMapper[formik.values.is_fixed_asset]}
                                 title="Fixed Asset"
                                 value={trueFalseTypoMapper[formik.values.is_fixed_asset]} />

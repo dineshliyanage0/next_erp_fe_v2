@@ -91,6 +91,14 @@ const OverpaidEntriesListDataTable = ({ id }: IProps) => {
                     text: 'Mode of Payment',
 
                 })
+            },
+            cell(ctx) {
+                const value = ctx.getValue()
+
+                if (value){
+                    return value
+                }
+                return 'N/A'
             }
         },
         {

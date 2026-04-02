@@ -16,7 +16,7 @@ import SalesInvoicesListDataTable from "@/components/pages/customer/components/S
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CUSTOMER } from "@/consts/methods.consts.ts";
 import { CUSTOMER_TAGS, SALES_INVOICE_TAG } from "@/consts/tag.consts.ts";
-import { currencyFormatter, dateFormatter, stringIsEmpty } from "@/utils/utils.ts";
+import { currencyFormatter, dateFormatter, frappeErrorHandlerV2, stringIsEmpty } from "@/utils/utils.ts";
 import { Error } from "frappe-js-sdk/lib/frappe_app/types";
 import { keyInvalidator, useFrappeDeleteDoc, useFrappeGetCall, useFrappeUpdateDoc } from "frappe-react-hooks";
 import _, { get } from "lodash";
@@ -61,8 +61,7 @@ const ViewCustomerPage = () => {
             toast.promise(updateDoc("Customer", id, values), {
                 loading: "Updating...",
                 error: (error: Error) => {
-                    const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
-                    return htmlSanitizer(err_msg?.message || "An error occurred");
+                   return frappeErrorHandlerV2(error)
                 },
                 success(res) {
                     const name = get(res, 'name')
@@ -205,29 +204,29 @@ const ViewCustomerPage = () => {
             isDisabled: !isChanged,
             buttonVariant: "default"
         },
-        {
-            text: "Print Receivables Statement",
-            buttonVariant: "default",
-            onClick: () => onPrintStatement()
-        },
-        {
-            text: "Sales Invoice Summary",
-            buttonVariant: "default",
-            onClick: () => onSalesInvoiceSummary()
-        },
-        {
-            text: "Print Customer Bulk Tax Invoice",
-            onClick: disclosure.onOpen,
-            buttonVariant: "default"
-        },
         // {
-        //     text: "Delete",
-        //     buttonVariant: "destructive",
-        //     onClick: () => showConfirmationDialog({
-        //         onConfirm: () => onDeleteDoc(),
-        //         description: "Are you sure, You want to delete this document?"
-        //     }),
-        // }
+        //     text: "Print Receivables Statement",
+        //     buttonVariant: "default",
+        //     onClick: () => onPrintStatement()
+        // },
+        // {
+        //     text: "Sales Invoice Summary",
+        //     buttonVariant: "default",
+        //     onClick: () => onSalesInvoiceSummary()
+        // },
+        // {
+        //     text: "Print Customer Bulk Tax Invoice",
+        //     onClick: disclosure.onOpen,
+        //     buttonVariant: "default"
+        // },
+        {
+            text: "Delete",
+            buttonVariant: "destructive",
+            onClick: () => showConfirmationDialog({
+                onConfirm: () => onDeleteDoc(),
+                description: "Are you sure, You want to delete this document?"
+            }),
+        }
     ]
 
     return (

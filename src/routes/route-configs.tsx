@@ -2,7 +2,6 @@ import { BankReconciliationPage } from "@/components/pages/bank-reconciliation/B
 import { BulkPaymentPage } from "@/components/pages/bulk-payment/BulkPaymentPage";
 import ChangePasswordPage from "@/components/pages/change_password/ChangePasswordPage";
 import CustomerListPage from "@/components/pages/customer/CustomerListPage.tsx";
-import NewCustomerPage from "@/components/pages/customer/NewCustomerPage.tsx";
 import ViewCustomerPage from "@/components/pages/customer/ViewCustomerPage.tsx";
 import EmployeeAdvanceListPage from "@/components/pages/employee-advance/EmployeeAdvanceListPage";
 import ViewEmployeeAdvancePage from "@/components/pages/employee-advance/ViewEmployeeAdvancePage";
@@ -77,10 +76,22 @@ import BankTransactionListPage from "@/components/pages/bank-transactions/BankTr
 import ViewBankTransactionPage from "@/components/pages/bank-transactions/view-bank-transaction-page/ViewBankTransactionPage";
 import BomItemListPage from "@/components/pages/bom-item/bom-item-list-page/BomItemListPage";
 import ViewBomItemPage from "@/components/pages/bom-item/view-bom-item-page/ViewBomItemPage";
+import ChequePaymentListPage from "@/components/pages/cheque-payments/ChequePaymentListPage";
+import ChequePaymentViewPage from "@/components/pages/cheque-payments/ChequePaymentViewPage";
 import CreditLimitApprovalsListPage from "@/components/pages/credit-limit-approvals/CreditLimitApprovalsListPage";
 import ViewCreditLimitApprovalPage from "@/components/pages/credit-limit-approvals/ViewCreditLimitApprovalPage";
 import CreditLimitApproveViaEmail from "@/components/pages/credit-limit-approve-via-email/CreditLimitApproveViaEmail";
+import CreditNoteCreationList from "@/components/pages/credit-note-creation/credit-note-creation-list";
+import CreditNoteCreation from "@/components/pages/credit-note-creation/new-credit-note-creation";
+import ViewCreditNoteCreation from "@/components/pages/credit-note-creation/view-credit-note-creation";
+import CustomerGroupListPage from "@/components/pages/customer-group/CustomerGroupListPage";
 import DashboardPage from "@/components/pages/dashboard/DashboardPage";
+import DebitNoteCreationList from "@/components/pages/debit-note-creation/debit-note-creation-list";
+import NewDebitNoteCreation from "@/components/pages/debit-note-creation/new-debit-note-creation";
+import ViewDebitNoteCreation from "@/components/pages/debit-note-creation/view-debit-note-creation";
+import DeliveryNoteListPage from "@/components/pages/delivery-note/DeliveryNoteListPage";
+import DeliveryNoteViewPage from "@/components/pages/delivery-note/delivery-note-view/DeliveryNoteViewPage";
+import NewDeliveryNotePage from "@/components/pages/delivery-note/new-delivery-note/NewDeliveryNotePage";
 import FuelStockBalanceReport from "@/components/pages/fuel-stock-balance/FuelStockBalanceReport";
 import GeneralPosPage from "@/components/pages/general-pos/GeneralPosPage";
 import ViewGLDeterminationPage from "@/components/pages/gl-determination/ViewGLDeterminationPage";
@@ -102,6 +113,9 @@ import ViewPayrollEntryPage from "@/components/pages/payroll-entry/view-payroll-
 import PricingRuleListPage from "@/components/pages/pricing-rule/PricingRuleListPage";
 import NewPricingRulePage from "@/components/pages/pricing-rule/new-pricing-rule-page/NewPricingRulePage";
 import ViewPricingRulePage from "@/components/pages/pricing-rule/view-pricing-rule-page/ViewPricingRulePage";
+import NewPurchaseInvoiceReturnPage from "@/components/pages/purchase-invoice-return/NewPurchaseInvoiceReturnPage";
+import PurchaseInvoiceReturnListPage from "@/components/pages/purchase-invoice-return/PurchaseInvoiceReturnListPage";
+import ViewPurchaseInvoiceReturnPage from "@/components/pages/purchase-invoice-return/ViewPurchaseInvoiceReturnPage";
 import CustomerReceivableBalance from "@/components/pages/report/CustomerReceivableBalance";
 import { FrappeQueryReport } from "@/components/pages/report/FrappeQueryReport";
 import { PaymentEntryReport } from "@/components/pages/report/PaymentEntryReport";
@@ -111,6 +125,7 @@ import AttendanceReport from "@/components/pages/report/attendance-report/Attend
 import { CurrentAssetsReportPage } from "@/components/pages/report/current-assets/CurrentAssetReportPage";
 import DaySummaryDashboard from "@/components/pages/report/day-summary-dashboard/DaySummaryDashboard";
 import { ModeofPaymentReport } from "@/components/pages/report/mode-of-payment-report/ModeofPaymentReport";
+import { SalesRepCollectionReport } from "@/components/pages/report/sales-rep-collection-report/SalesRepCollectionReport";
 import StockBalanceReport from "@/components/pages/report/stock-balance/StockBalanceReport.tsx";
 import StockLedgerEntryReport from "@/components/pages/report/stock-ledger-entry/StockLedgerEntryReport.tsx";
 import StockLedgerReport from "@/components/pages/report/stock-ledger/StockLedgerReport.tsx";
@@ -156,6 +171,8 @@ import NewSupplierPage from "@/components/pages/supplier/NewSupplierPage.tsx";
 import SupplierListPage from "@/components/pages/supplier/SupplierListPage.tsx";
 import ViewSupplierPage from "@/components/pages/supplier/ViewSupplierPage.tsx";
 import { TablePage } from "@/components/pages/table/TablePage";
+import ListUomPage from "@/components/pages/uom/ListUomPage";
+import ViewUomPage from "@/components/pages/uom/ViewUomPage";
 import { VehicleListPage } from "@/components/pages/vehicle/VehicleListPage";
 import { VehicleViewPage } from "@/components/pages/vehicle/VehicleViewPage";
 import ViewWarehousePage from "@/components/pages/warehouse/ViewWarehousePage.tsx";
@@ -165,21 +182,6 @@ import { get } from "lodash";
 import { useEffect } from "react";
 import { useNavigate, useRoutes } from "react-router-dom";
 import { ExternalLayout, InternalLayout } from "../components/layouts";
-import { SalesRepCollectionReport } from "@/components/pages/report/sales-rep-collection-report/SalesRepCollectionReport";
-import ChequePaymentListPage from "@/components/pages/cheque-payments/ChequePaymentListPage";
-import ChequePaymentViewPage from "@/components/pages/cheque-payments/ChequePaymentViewPage";
-import PurchaseInvoiceReturnListPage from "@/components/pages/purchase-invoice-return/PurchaseInvoiceReturnListPage";
-import ViewPurchaseInvoiceReturnPage from "@/components/pages/purchase-invoice-return/ViewPurchaseInvoiceReturnPage";
-import NewPurchaseInvoiceReturnPage from "@/components/pages/purchase-invoice-return/NewPurchaseInvoiceReturnPage";
-import DeliveryNoteListPage from "@/components/pages/delivery-note/DeliveryNoteListPage";
-import DeliveryNoteViewPage from "@/components/pages/delivery-note/delivery-note-view/DeliveryNoteViewPage";
-import NewDeliveryNotePage from "@/components/pages/delivery-note/new-delivery-note/NewDeliveryNotePage";
-import DebitNoteCreationList from "@/components/pages/debit-note-creation/debit-note-creation-list";
-import NewDebitNoteCreation from "@/components/pages/debit-note-creation/new-debit-note-creation";
-import ViewDebitNoteCreation from "@/components/pages/debit-note-creation/view-debit-note-creation";
-import CreditNoteCreationList from "@/components/pages/credit-note-creation/credit-note-creation-list";
-import CreditNoteCreation from "@/components/pages/credit-note-creation/new-credit-note-creation";
-import ViewCreditNoteCreation from "@/components/pages/credit-note-creation/view-credit-note-creation";
 
 const RouterConfigs = () => {
     const [storeValue] = useLocalStorage('organization_details', '')
@@ -247,9 +249,10 @@ const RouterConfigs = () => {
                 { path: 'payment-entry/new', element: <NewPaymentEntryPage /> },
                 { path: 'journal-entry', element: <JournalEntryPage /> },
 
+                { path: 'customer-group', element: <CustomerGroupListPage /> },
+
                 { path: 'customer', element: <CustomerListPage /> },
                 { path: 'customer/:id', element: <ViewCustomerPage /> },
-                { path: 'customer/new', element: <NewCustomerPage /> },
 
                 { path: 'invoice', element: <InvoiceListPage /> },
                 { path: 'invoice/:id', element: <ViewSalesInvoicePage /> },
@@ -287,6 +290,9 @@ const RouterConfigs = () => {
                 { path: 'item-master', element: <ItemMasterListPage /> },
                 { path: 'item-master/new', element: <NewItemMasterPage /> },
                 { path: 'item-master/*', element: <ViewItemMasterPage /> },
+
+                { path: 'uom', element: <ListUomPage /> },
+                { path: 'uom/:id', element: <ViewUomPage /> },
 
                 { path: 'bom-items', element: <BomItemListPage /> },
                 { path: 'bom-items/:id', element: <ViewBomItemPage /> },

@@ -6,27 +6,29 @@ import { useFormikX } from "@/components/hooks/useFormikX"
 import useIsLoading from "@/components/hooks/useIsLoading"
 import { useObjChange } from "@/components/hooks/useObjChange"
 import { htmlSanitizer } from "@/components/libs/libs"
-import { buyAndSellColorSchema, buyAndSellStatusMapper} from "@/consts/schema.consts"
-import { ITEM_PRICE } from "@/consts/tag.consts"
-import { currencyFormatter, dateFormatter, getFormikUpdatedFields} from "@/utils/utils"
+import { buyAndSellColorSchema, buyAndSellStatusMapper } from "@/consts/schema.consts"
+import { ITEM_PRICE, PRICE_LIST_TAGS } from "@/consts/tag.consts"
+import { currencyFormatter, dateFormatter, frappeErrorHandlerV2, getFormikUpdatedFields } from "@/utils/utils"
 import { Error as Er } from "frappe-js-sdk/lib/frappe_app/types"
-import { keyInvalidator,useFrappeGetDoc, useFrappeUpdateDoc } from "frappe-react-hooks"
-import { get, isEmpty } from "lodash"
+import { keyInvalidator, useFrappeDeleteDoc, useFrappeGetDoc, useFrappeUpdateDoc } from "frappe-react-hooks"
+import { get, isEmpty, replace } from "lodash"
 import { useEffect } from "react"
-import { useParams } from "react-router-dom"
+import { useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
 import * as Yup from "yup"
 
 export const ViewItemPricePage = () => {
     const { id } = useParams()
     const { showConfirmationDialog } = useConfirmationDialog()
+    const { deleteDoc } = useFrappeDeleteDoc()
 
     const swrKey = `${ITEM_PRICE.VIEW}-${id}`
 
     const { updateDoc } = useFrappeUpdateDoc()
     const { data, isLoading, isValidating }: any = useFrappeGetDoc("Item Price", id, swrKey)
-    
+
     const isPageLoading = useIsLoading(isLoading, isValidating)
+    const navigate = useNavigate()
 
     const formikX = useFormikX({
         initialValues: {},
@@ -75,11 +77,33 @@ export const ViewItemPricePage = () => {
         } as EditableTupleCardLineTextProps,
     }
 
+    const onDeleteDoc = () => {
+        toast.promise(deleteDoc("Item Price", id), {
+            loading: "Deleting...",
+            error: (error: Error) => {
+                return frappeErrorHandlerV2(error)
+            },
+            success() {
+                keyInvalidator([PRICE_LIST_TAGS.PRICE_LIST, PRICE_LIST_TAGS.PRICE_LIST_DETAILS,"item-price-list-"])
+                navigate(-1)
+                return "The item price was successfully deleted";
+            }
+        });
+    }
+
     const onSaveHandler = () => {
         showConfirmationDialog({
             title: "Update Rate",
             description: "Are you sure, You want to update the rate?",
             onConfirm: formik.submitForm
+        })
+    }
+
+    const onDeleteHandler = () => {
+        showConfirmationDialog({
+            title: "Update Rate",
+            description: "Are you sure, You want to update the rate?",
+            onConfirm: onDeleteDoc
         })
     }
 
@@ -90,6 +114,14 @@ export const ViewItemPricePage = () => {
             onClick: onSaveHandler,
             buttonVariant: "default",
             hide: !(isChanged && data?.docstatus === 0)
+
+        },
+        {
+            text: "Delete",
+            isDisabled: data?.docstatus,
+            onClick: onDeleteHandler,
+            buttonVariant: "destructive",
+            hide: !(data?.docstatus === 0)
 
         },
     ]

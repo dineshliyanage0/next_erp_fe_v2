@@ -32,7 +32,7 @@ const ReceivablesStatementProcessDialog = ({ disclosure, data }: { disclosure: U
 
     const process = (values: any) => {
         setIsLoading(true)
-        toast.promise(axios.get(`${url}/api/method/ro_dist.api.customer.print_ar_statement?id=${data.customer}&from=${values.from}&to=${values.to}&based_on=${values.based_on}`, {
+        toast.promise(axios.get(`${url}/api/method/nexterp_v2.api.customer.print_ar_statement?id=${data.customer}&from=${values.from}&to=${values.to}&based_on=${values.based_on}`, {
             responseType: "blob",
             withCredentials: true
         }), {

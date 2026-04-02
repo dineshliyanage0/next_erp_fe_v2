@@ -9,7 +9,7 @@ const Logo = ({ labelClassName }: { labelClassName?: string }) => {
 
         <div className="flex items-center gap-2 cursor-pointer">
             <img src="/logo.png" alt="DLAD Logo" className="w-7" />
-            <p className={clsx('text-xl font-bold', labelClassName ? labelClassName : 'text-primary')}>Distro</p>
+            <p className={clsx('text-xl font-bold', labelClassName ? labelClassName : 'text-primary')}>Next ERP</p>
         </div>
     );
 };

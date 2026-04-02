@@ -1,16 +1,18 @@
-import {useNavigate} from "react-router-dom";
-import PageHeader, {PageHeaderActions} from "@/components/common/page-header/PageHeader.tsx";
-import {Panel} from "@/components/common/panel/Panel.tsx";
+import { useNavigate } from "react-router-dom";
+import PageHeader, { PageHeaderActions } from "@/components/common/page-header/PageHeader.tsx";
+import { Panel } from "@/components/common/panel/Panel.tsx";
 import CustomerListDataTable from "@/components/pages/customer/components/CustomerListDataTable.tsx";
+import useDisclosure from "@/components/hooks/useDisclosure";
+import CreateNewCustomerDialog from "./components/CreateNewCustomerDialog";
 
 const CustomerListPage = () => {
-    const navigate = useNavigate();
+    const disclosure = useDisclosure()
 
     const pageActions: PageHeaderActions = [
         {
             text: "Add Customer",
             onClick: () => {
-                navigate("new")
+                disclosure.onOpen()
             },
             buttonVariant: "default"
         }
@@ -18,11 +20,12 @@ const CustomerListPage = () => {
 
     return (
         <>
-            <PageHeader title="Customer" subtitle="Accounting" actions={pageActions}/>
+            <PageHeader title="Customer" subtitle="Accounting" actions={pageActions} />
 
             <Panel>
-                <CustomerListDataTable/>
+                <CustomerListDataTable />
             </Panel>
+            <CreateNewCustomerDialog disclosure={disclosure} autoNavigate={true} />
         </>
     )
 }

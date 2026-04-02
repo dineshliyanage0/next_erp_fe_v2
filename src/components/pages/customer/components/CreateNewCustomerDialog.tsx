@@ -20,8 +20,9 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import * as Yup from "yup";
-import { customerType } from "../NewCustomerPage";
 import FormTextArea from "@/components/common/form-components/FormTextArea";
+import { frappeErrorHandlerV2 } from "@/utils/utils";
+import { CUSTOMER_TAGS } from "@/consts/tag.consts";
 
 interface CreateNewCustomerDialogProps {
     disclosure: UseDisclosureProps;
@@ -37,8 +38,7 @@ const CreateNewCustomerDialog = ({ disclosure, autoNavigate, invalidateKeys = []
         toast.promise(createDoc("Customer", { ...values, country: "Sri lanka" }), {
             loading: "Saving...",
             error: (error: Error) => {
-                const err_msg = error._server_messages ? JSON.parse(JSON.parse(error._server_messages)) : null
-                return htmlSanitizer(err_msg?.message || "An error occurred");
+                return frappeErrorHandlerV2(error)
             },
             success(res: any) {
                 disclosure.onClose();
@@ -51,7 +51,7 @@ const CreateNewCustomerDialog = ({ disclosure, autoNavigate, invalidateKeys = []
                     navigate(navigationPath, { replace: true })
                 }
 
-                keyInvalidator(["customer-list", ...invalidateKeys])
+                keyInvalidator([CUSTOMER_TAGS.LIST, ...invalidateKeys])
 
                 return "Customer created successfully!";
             }
@@ -82,21 +82,50 @@ const CreateNewCustomerDialog = ({ disclosure, autoNavigate, invalidateKeys = []
         <Dialog open={disclosure.isOpen} onOpenChange={disclosure.setIsOpen}>
             <DialogContent className="max-w-[600px]">
                 <DialogHeader>
-                    <DialogTitle>Create New Customer</DialogTitle>
+                    <DialogTitle>New Customer</DialogTitle>
                     <DialogDescription>
                         Create new customer in the system
                     </DialogDescription>
                 </DialogHeader>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 py-4">
-                    <FormInput label="Customer Name" name="customer_name" formik={formik} isRequired />
-                    <FormInput label="Mobile" name="custom_mobile" formik={formik} />
-                    <FormDropDown label="Customer Type" name="customer_type" formik={formik} options={customerType}
-                        isRequired />
-                    <FormDropDown label="Customer Group" name="customer_group" formik={formik}
-                        method={CUSTOMER.GET_CUSTOMER_GROUP_LIST} isRequired />
-                    <FormDropDown label="Territory" name="territory" formik={formik}
-                        method={CUSTOMER.GET_CUSTOMER_TERRITORY_LIST} isRequired />
-                    <FormTextArea label="Address" name="custom_address" formik={formik} />
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 ">
+                    <FormInput
+                        label="Customer Name"
+                        name="customer_name"
+                        formik={formik}
+                        isRequired
+                    />
+                    <FormDropDown
+                        label="Territory"
+                        name="territory"
+                        formik={formik}
+                        method={CUSTOMER.GET_CUSTOMER_TERRITORY_LIST}
+                        isRequired
+                    />
+
+                    <FormDropDown
+                        label="Customer Type"
+                        name="customer_type"
+                        formik={formik}
+                        options={customerType}
+                        isRequired
+                    />
+                    <FormInput
+                        label="Mobile"
+                        name="custom_mobile"
+                        formik={formik}
+                    />
+                    <FormDropDown
+                        label="Customer Group"
+                        name="customer_group"
+                        formik={formik}
+                        method={CUSTOMER.GET_CUSTOMER_GROUP_LIST} isRequired
+                    />
+
+                    <FormTextArea
+                        label="Address"
+                        name="custom_address"
+                        formik={formik}
+                    />
                 </div>
                 <DialogFooter className="gap-3">
                     <Button disabled={loading} onClick={disclosure.onClose} variant={'secondary'} type="submit">Cancel</Button>
@@ -112,3 +141,10 @@ const CreateNewCustomerDialog = ({ disclosure, autoNavigate, invalidateKeys = []
 };
 
 export default CreateNewCustomerDialog;
+
+export const customerType: Array<any> = [
+    { label: "Company", value: "Company" },
+    { label: "Individual", value: "Individual" },
+    // { label: "Proprietorship", value: "Proprietorship" },
+    { label: "Partnership", value: "Partnership" }
+]

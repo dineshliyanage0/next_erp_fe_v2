@@ -9,7 +9,7 @@ import { useParams } from "react-router-dom";
 
 
 const StatCards = () => {
-    const { id } = useParams()
+    const id = decodeURIComponent(location.pathname.replace(/^\/app\/item-master\//, ""));
 
     const swrKey = ITEM_MASTER_TAGS.ITEM_MASTER_VIEW + id
 
@@ -20,6 +20,8 @@ const StatCards = () => {
     )
 
     const data: any = get(_itemData, 'message', {}) || {}
+
+    console.log(_itemData,'adadad')
 
     return (
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">

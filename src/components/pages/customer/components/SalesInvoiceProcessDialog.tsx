@@ -40,7 +40,7 @@ const SalesInvoiceProcessDialog = ({ disclosure, data }: { disclosure: UseDisclo
         const isAllCompanies = get(values, 'all_companies', false)
         const method = isAllCompanies ? "print_sales_invoice_summary_all_company" : "print_sales_invoice_summary"
 
-        toast.promise(axios.get(`${url}/api/method/ro_dist.api.customer.${method}?id=${data.customer}&from=${values.from}&to=${values.to}`, {
+        toast.promise(axios.get(`${url}/api/method/nexterp_v2.api.customer.${method}?id=${data.customer}&from=${values.from}&to=${values.to}`, {
             responseType: "blob",
             withCredentials: true
         }), {

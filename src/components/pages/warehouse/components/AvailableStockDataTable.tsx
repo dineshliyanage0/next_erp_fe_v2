@@ -1,5 +1,7 @@
 import { CustomTable } from "@/components/common/custom-table/CustomTable.tsx";
 import { useCustomTable } from "@/components/hooks/useCustomTable.tsx";
+import { useSwrKey } from "@/components/hooks/useSwrKey";
+import { WAREHOUSE } from "@/consts/methods.consts";
 import { WAREHOUSE_TAG } from "@/consts/tag.consts.ts";
 import { ColumnDef } from "@tanstack/react-table";
 import { useFrappeGetCall } from "frappe-react-hooks";
@@ -10,14 +12,14 @@ const AvailableStockDataTable = () => {
     const { id } = useParams()
     const navigate = useNavigate()
     const { sortHandler, linkHandler } = useCustomTable()
-
+    const swrKey = id ? useSwrKey(WAREHOUSE_TAG.AVAILABLE_STOCK_LIST, id) : null
 
     const { data: _data, isLoading, } = useFrappeGetCall(
-        'ro_dist.api.warehouse.warehouse_wise_stock',
+        WAREHOUSE.GET_AVAILABLE_WAREHOUSES,
         {
             warehouse: id
         },
-        WAREHOUSE_TAG.AVAILABLE_STOCK_LIST + id
+        swrKey
     );
 
     const data = _.get(_data, 'message', [])

@@ -31,7 +31,7 @@ const GenerateTaxInvoiceDialog = ({ disclosure, data }: { disclosure: UseDisclos
 
     const process = (values: any) => {
         setIsLoading(true)
-        toast.promise(axios.get(`${url}/api/method/ro_dist.api.customer.print_customer_bulk_tax_invoice`, {
+        toast.promise(axios.get(`${url}/api/method/nexterp_v2.api.customer.print_customer_bulk_tax_invoice`, {
         params: {
             id: data.customer,
             from: values.from,

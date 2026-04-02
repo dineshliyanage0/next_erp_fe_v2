@@ -29,17 +29,18 @@ import SupplierOverpaidPaymentListDataTable from "./components/SupplierOverpaidP
 import SupplierPaymentListDataTable from "./components/SupplierPaymentListDataTable";
 import useDisclosureState from "@/components/hooks/useDisclosureState";
 import PurchaseInvoiceSummaryModal from "./components/PurchaseInvoiceSummaryModal";
+import { useSwrKey } from "@/components/hooks/useSwrKey";
 
 const ViewSupplierPage = () => {
     const { id } = useParams()
     const navigate = useNavigate()
-    const swrKey = "supplier-" + id
+    const swrKey = useSwrKey(SUPPLIER_TAGS.VIEW, id)
     const tabProps = useTabs("general")
 
     const { showConfirmationDialog, hideConfirmationDialog } = useConfirmationDialog()
     const purchaseInvoiceSummaryDisclosure = useDisclosureState()
 
-    const { data, isLoading, mutate } = useFrappeGetDoc("Supplier", id)
+    const { data, isLoading, mutate } = useFrappeGetDoc("Supplier", id,swrKey)
     const { data: supplierGroupList } = useFrappeGetCall(SUPPLIER.GET_SUPPLIER_GROUP_LIST)
     const { call, loading } = useFrappePostCall(SUPPLIER.SUPPLIER_UPDATE)
     const { deleteDoc } = useFrappeDeleteDoc({ invalidateKeys: [SUPPLIER_TAGS.SUPPLIER_LIST] })
@@ -55,9 +56,10 @@ const ViewSupplierPage = () => {
                 success(res) {
                     const name = get(res, 'message.name')
                     if (name != get(data, 'name')) {
+                        keyInvalidator([swrKey as any, SUPPLIER_TAGS.SUPPLIER_LIST])
                         navigate(`/app/supplier/${name}`, { replace: true })
                     }
-                    keyInvalidator([swrKey, SUPPLIER_TAGS.SUPPLIER_LIST])
+                    keyInvalidator([swrKey as any, SUPPLIER_TAGS.SUPPLIER_LIST])
                     return "Supplier updated successfully";
                 }
             });
@@ -150,11 +152,11 @@ const ViewSupplierPage = () => {
             }),
             buttonVariant: "destructive"
         },
-        {
-            text: "Purchase Invoice Summary",
-            buttonVariant: "default",
-            onClick: () => { purchaseInvoiceSummaryDisclosure.onOpen({ supplier: id }) }
-        },
+        // {
+        //     text: "Purchase Invoice Summary",
+        //     buttonVariant: "default",
+        //     onClick: () => { purchaseInvoiceSummaryDisclosure.onOpen({ supplier: id }) }
+        // },
         {
             text: "Accounts Payable Report",
             onClick: () => {

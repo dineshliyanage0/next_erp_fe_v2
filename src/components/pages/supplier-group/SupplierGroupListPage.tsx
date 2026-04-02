@@ -4,7 +4,6 @@ import { Panel } from "@/components/common/panel/Panel";
 import { useConfirmationDialog } from "@/components/hooks/useConfirmationDialog";
 import { useCustomTable } from "@/components/hooks/useCustomTable";
 import useDisclosureState from "@/components/hooks/useDisclosureState";
-import useIsLoading from "@/components/hooks/useIsLoading";
 import { SUPPLIER_GROUP } from "@/consts/methods.consts";
 import { SUPPLIER_GROUP_TAGS } from "@/consts/tag.consts";
 import { frappeErrorHandlerV2 } from "@/utils/utils";
@@ -48,7 +47,7 @@ const SupplierGroupListPage = () => {
                         return frappeErrorHandlerV2(error)
                     },
                     success(_response) {
-                        keyInvalidator([SUPPLIER_GROUP_TAGS.LIST, SUPPLIER_GROUP_TAGS.LIST])
+                        keyInvalidator([SUPPLIER_GROUP_TAGS.LIST])
                         return 'Supplier group has been deleted';
                     },
                 })

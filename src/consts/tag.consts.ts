@@ -31,6 +31,7 @@ export enum PUMP_OUTSTANDING_TAG {
 }
 
 export enum WAREHOUSE_TAG {
+    VIEW = "warehouse-view-",
     WAREHOUSE_LIST = "warehouse-list",
     WAREHOUSE = "warehouse",
     AVAILABLE_STOCK_LIST = "available-stock-list-"
@@ -96,6 +97,7 @@ export enum SALES_ORDER_TAGS {
 
 export enum SUPPLIER_TAGS {
     SUPPLIER_LIST = "supplier-list",
+    VIEW = "supplier-view-",
     PURCHASE_RECEIPT_LIST = "purchase-receipt-",
     VIEW_CONTACT = "view-supplier-contact",
     GET_SUPPLIER_PURCHASE_INVOICE_LIST = "get-supplier-purchase-invoice-list",
@@ -553,6 +555,11 @@ export enum SUPPLIER_GROUP_TAGS {
     LIST = "supplier-group-list"
 }
 
+export enum CUSTOMER_GROUP_TAGS {
+    LIST = "customer-group-list"
+}
+
+
 export enum CHEQUE_PAYMENTS_TAGS {
     LIST = "cheque-payments-list",
     VIEW = "cheque-payments-view"
@@ -574,4 +581,9 @@ export enum CREDIT_NOTE_CREATION_TAG {
     LIST = "credit-note-creation-list",
     GET = "credit-debit-note-creation-view",
     GET_OUTSTANDING_INVOICES_FOR_SUPPLIERS = "outstanding-sales-invoice-credit-note-creation",
+}
+
+export enum UOM_TAGS {
+    LIST = "uom-list",
+    VIEW = "uom-VIEW",
 }
